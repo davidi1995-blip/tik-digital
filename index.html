@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>תיק דיגיטלי – ניהול חומרי תיק</title>
+<style>
+  :root{
+    --bg:#f4f1ea; --paper:#fffdf8; --ink:#1d2433; --muted:#667085; --line:#e4ded1;
+    --brand:#1f3a5f; --brand-2:#2f5687; --accent:#b8862b; --danger:#b42318;
+    --chip:#eef2f8; --hl:#ffe9a8; --radius:12px; --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Segoe UI","Arial Hebrew","Noto Sans Hebrew",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  header.top{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  header.top h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px;cursor:pointer;white-space:nowrap}
+  header.top .spacer{flex:1}
+  .iconbtn{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:6px 10px;font-size:14px}
+  .iconbtn:hover{background:rgba(255,255,255,.1)}
+  main{max-width:1200px;margin:0 auto;padding:16px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+  .btn{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 14px;font-size:15px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{border-color:#cfc6b4}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-2)}
+  .btn.danger{color:var(--danger);border-color:#f1c6c2}
+  .btn.small{padding:5px 10px;font-size:13px;border-radius:8px}
+  .search{position:relative;flex:1;min-width:200px}
+  .search input{width:100%;padding:11px 40px 11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:16px}
+  .search input:focus,.field input:focus,.field select:focus,.field textarea:focus,select.ctl:focus{outline:2px solid #9db6d8;border-color:#9db6d8}
+  .search::before{content:"⌕";position:absolute;right:13px;top:50%;transform:translateY(-52%);font-size:20px;color:var(--muted)}
+  select.ctl{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:15px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+  .pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:4px 0 16px}
+  .pagehead h2{margin:0;font-size:22px}
+  .pagehead .sub{color:var(--muted);font-size:14px}
+  .pagehead .grow{flex:1;min-width:220px}
+  .back{background:none;border:none;color:var(--brand-2);padding:0;font-size:15px;margin-bottom:4px}
+  .sample-tag{display:inline-block;background:#fff4dc;color:#8a5a00;border:1px solid #f1d9a6;border-radius:999px;font-size:12px;padding:1px 8px;margin-inline-start:6px;vertical-align:middle;font-weight:500}
+
+  /* cases grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .casecard{padding:14px 16px;text-align:right;width:100%;border:1px solid var(--line);display:block}
+  .casecard:hover{border-color:#bfb39b}
+  .casecard .client{font-weight:700;font-size:17px}
+  .casecard .title{color:var(--ink);margin:2px 0 8px}
+  .casecard .meta{color:var(--muted);font-size:13px;display:flex;gap:12px;flex-wrap:wrap}
+  .casecard .folderbar{height:4px;background:var(--accent);border-radius:4px;width:40px;margin-bottom:10px}
+  .empty{color:var(--muted);text-align:center;padding:40px 16px}
+
+  /* case layout */
+  .caselayout{display:grid;grid-template-columns:240px 1fr;gap:16px;align-items:start}
+  .folders{padding:8px;position:sticky;top:72px}
+  .folders h3{font-size:13px;color:var(--muted);margin:6px 8px 6px;font-weight:600}
+  .folder{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;text-align:right;padding:9px 10px;border-radius:8px;font-size:15px}
+  .folder:hover{background:#f3efe6}
+  .folder.active{background:var(--chip);color:var(--brand);font-weight:700}
+  .folder .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .folder .count{font-size:12px;color:var(--muted);background:#f0ece3;border-radius:999px;padding:0 8px}
+  .folder .ficon{opacity:.8}
+  .folders .add{margin:6px 4px 4px;width:calc(100% - 8px);justify-content:center}
+  .folder-actions{display:flex;gap:6px;padding:4px 8px 8px}
+
+  /* docs */
+  .docs{display:flex;flex-direction:column;gap:8px}
+  .doc{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:start;padding:12px 14px;cursor:pointer;text-align:right}
+  .doc:hover{border-color:#bfb39b}
+  .annex{background:var(--brand);color:#fff;border-radius:10px;text-align:center;padding:6px 4px;line-height:1.1}
+  .annex small{display:block;font-size:11px;opacity:.8}
+  .annex b{font-size:18px}
+  .annex.none{background:#e9e4d8;color:var(--muted)}
+  .doc .t{font-weight:600;font-size:16px}
+  .doc .m{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--muted);font-size:13px;margin-top:3px;align-items:center}
+  .chip{background:var(--chip);color:var(--brand);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+  .doc .notes{color:#475467;font-size:14px;margin-top:6px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .doc .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+  .fileflag{font-size:12px;color:#067647;background:#ecfdf3;border:1px solid #abefc6;border-radius:999px;padding:0 8px}
+  .linkbtn{font-size:12px;color:var(--brand-2);background:#fff;border:1px solid #c9d6ea;border-radius:999px;padding:1px 9px;text-decoration:none}
+  .linkbtn:hover{background:var(--chip)}
+  .linkbtn.share{color:#067647;border-color:#abefc6;background:#f3fdf7}
+  button.linkbtn{font-family:inherit;cursor:pointer}
+  .links{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+  dialog.wide{width:min(900px,96vw)}
+  .reader{font-size:17px;line-height:1.85;color:#141a26;padding:4px 2px 10px}
+  .reader h2,.reader h3,.reader h4,.reader h5{color:var(--brand);margin:1.2em 0 .4em;line-height:1.35}
+  .reader h2{font-size:22px}.reader h3{font-size:19px}.reader h4,.reader h5{font-size:17px}
+  .reader p{margin:.5em 0}
+  .reader ul,.reader ol{padding-inline-start:1.4em;margin:.4em 0}
+  .reader li{margin:.2em 0}.reader li.sub{margin-inline-start:1.4em}
+  .reader blockquote{margin:.6em 0;padding:.4em .9em;border-inline-start:4px solid var(--accent);background:#fbf6ea}
+  .reader table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:15px;display:block;overflow-x:auto}
+  .reader th,.reader td{border:1px solid #d9d2c3;padding:6px 8px;text-align:right;vertical-align:top}
+  .reader th{background:#f1ece1}
+  .reader code{background:#f1ece1;border-radius:4px;padding:0 4px;font-size:.92em}
+  .reader .plain{white-space:pre-wrap}
+  .reader hr{border:none;border-top:1px solid var(--line);margin:1em 0}
+  mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
+  .resultcase{font-size:13px;color:var(--brand-2);font-weight:600}
+  .count-line{color:var(--muted);font-size:13px;margin:0 2px 8px}
+
+  /* dialog */
+  dialog{border:none;border-radius:16px;padding:0;width:min(560px,94vw);max-height:92vh;background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  dialog::backdrop{background:rgba(20,28,45,.45)}
+  .dlg-head{padding:16px 18px 6px;font-size:18px;font-weight:700}
+  .dlg-body{padding:6px 18px 4px;overflow:auto;max-height:calc(92vh - 130px)}
+  .dlg-foot{display:flex;gap:8px;padding:12px 18px 16px;flex-wrap:wrap}
+  .dlg-foot .spacer{flex:1}
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+  .field label{font-size:13px;color:var(--muted);font-weight:600}
+  .field input,.field select,.field textarea{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px;width:100%}
+  .field textarea{min-height:90px;resize:vertical}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .filebox{border:1px dashed #cfc6b4;border-radius:10px;padding:10px;font-size:14px;display:flex;flex-direction:column;gap:8px}
+  .filebox .cur{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .hint{font-size:12px;color:var(--muted)}
+
+  /* fab (mobile) */
+  .fab{display:none;position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;border-radius:999px;padding:14px 20px;box-shadow:0 6px 18px rgba(31,58,95,.35);font-size:16px}
+  .toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  .toast.show{opacity:1}
+
+  .only-mobile{display:none}
+  @media (max-width:760px){
+    main{padding:12px}
+    header.top h1{font-size:16px}
+    .caselayout{grid-template-columns:1fr}
+    .folders{position:static;padding:6px;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+    .folders::-webkit-scrollbar{display:none}
+    .folders h3,.folder-actions{display:none}
+    .folder{width:auto;flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px}
+    .folder.active{border-color:#9db6d8}
+    .folders .add{width:auto;flex:0 0 auto;margin:0;border-radius:999px}
+    .doc{grid-template-columns:52px 1fr;padding:12px}
+    .doc .side{grid-column:1 / -1;flex-direction:row;justify-content:flex-start;flex-wrap:wrap}
+    .annex b{font-size:16px}
+    .hide-mobile{display:none!important}
+    .only-mobile{display:initial}
+    .fab{display:inline-flex}
+    .row2{grid-template-columns:1fr}
+    dialog{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0;margin:0}
+    .dlg-body{max-height:none;flex:1}
+    dialog[open]{display:flex;flex-direction:column}
+    .dlg-foot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  }
+
+  /* print: annex index */
+  #printArea{display:none}
+  @media print{
+    body{background:#fff}
+    header.top,main,.fab,.toast,dialog{display:none!important}
+    #printArea{display:block;padding:10mm;font-size:12pt}
+    #printArea h2{margin:0 0 4px}
+    #printArea table{width:100%;border-collapse:collapse;margin-top:10px}
+    #printArea th,#printArea td{border:1px solid #999;padding:6px;text-align:right;vertical-align:top}
+    #printArea th{background:#eee}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 data-action="home">⚖︎ תיק דיגיטלי</h1>
+  <span class="spacer"></span>
+  <button class="iconbtn" data-action="backup" title="גיבוי וייבוא" id="backupBtn" hidden>גיבוי</button>
+  <button class="iconbtn" data-action="logout" id="logoutBtn" hidden>יציאה</button>
+</header>
+<main id="app"></main>
+<button class="btn primary fab" id="fab"></button>
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+<dialog id="dlg"><form method="dialog" id="dlgForm" novalidate></form></dialog>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+/* =========================================================
+   תיק דיגיטלי – גרסת אתר
+   הקוד הזה ציבורי ואין בו שום נתון. התיקים, המסמכים וההערות נשמרים
+   רק ב־Google Drive של המשתמש, ונקראים אחרי כניסה עם חשבון Google שלו.
+   ========================================================= */
+const STORE_KEY = 'lawapp.v1';
+const DOC_TYPES = ['כתב טענות','בקשה','תצהיר','חוות דעת','הסכם / חוזה','התכתבות','החלטה / פסק דין','פרוטוקול','ראיה / מוצג','קבלה / חשבונית','צילום / תמונה','פסיקה / חקיקה','מפתח / רשימה','עבודה פנימית / ניתוח','אחר'];
+
+/* ---------- storage ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+let storageOk = true;
+try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); } catch { storageOk = false; }
+function load(){ return null; }
+/* מצב שרת: כשהאפליקציה רצה דרך השרת במחשב, הנתונים נשמרים שם ומסונכרנים בין המכשירים */
+const SRV = { on: false, version: 0, timer: null, busy: false, dirty: false };
+function save(){
+  if (SRV.on){ SRV.dirty = true; clearTimeout(SRV.timer); SRV.timer = setTimeout(pushState, 400); return; }
+}
+
+const localFiles = (() => {
+  let dbp;
+  const db = () => dbp ||= new Promise((res, rej) => {
+    const r = indexedDB.open('lawapp-files', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  const run = async (mode, fn) => {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const t = d.transaction('files', mode);
+      const req = fn(t.objectStore('files'));
+      t.oncomplete = () => res(req && req.result);
+      t.onerror = () => rej(t.error);
+    });
+  };
+  return {
+    put: (k, v) => run('readwrite', s => s.put(v, k)),
+    get: (k) => run('readonly', s => s.get(k)),
+    del: (k) => run('readwrite', s => s.delete(k)),
+  };
+})();
+const files = {
+  put: (k, v) => drive.upload(v),
+  get: (k) => drive.blob(k),
+  del: (k) => drive.trash(k).catch(() => {}),
+};
+
+/* ---------- מצב התחלתי: ריק (התיק הבדוי הוסר) ---------- */
+function seed(){ return { cases: [], folders: [], docs: [], deleted: [] }; }
+
+let state = load() || seed();
+/* הסרת התיק הבדוי מנתונים ישנים */
+function fixStateEarly(x){ for (const k of ['cases','folders','docs']) if (!Array.isArray(x[k])) x[k] = []; return x; }
+function dropSample(x){ const ids = new Set(x.cases.filter(c => c.sample).map(c => c.id)); if (!ids.size) return false; x.cases = x.cases.filter(c => !ids.has(c.id)); x.folders = x.folders.filter(f => !ids.has(f.caseId)); x.docs = x.docs.filter(d => !ids.has(d.caseId)); return true; }
+state.deleted ||= [];
+dropSample(fixStateEarly(state));
+/* תיקים שנטענו מקובץ cases-data.js: נוספים פעם אחת, ולא חוזרים אחרי מחיקה */
+function mergePreload(){
+  const P = window.PRELOAD; if (!P) return;
+  const skip = new Set(state.deleted);
+  for (const k of ['cases','folders','docs']){
+    const have = new Set(state[k].map(x => x.id));
+    const add = P[k].filter(x => !have.has(x.id) && !skip.has(x.id) && !skip.has(x.caseId) && !skip.has(x.folderId));
+    if (k === 'cases') state.cases.unshift(...add); else state[k].push(...add);
+  }
+}
+mergePreload();
+const markDeleted = (id) => { if (String(id).startsWith('p-')) state.deleted.push(id); };
+save();
+if (false) setTimeout(() => alert('שימו לב: הדפדפן חוסם שמירה מקומית בחלון הזה, ולכן שינויים לא יישמרו. פתחו את הקובץ בדפדפן רגיל (Chrome / Safari / Edge).'), 300);
+const view = { screen: 'home', caseId: null, folderId: 'all', q: '', type: '', sort: 'date-desc', homeQ: '' };
+
+/* ---------- helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = (s) => String(s ?? '').toLowerCase().replace(/[֑-ׇ]/g,'').replace(/["'״׳]/g,'');
+function hl(text, q){
+  const t = esc(text);
+  const terms = q.trim().split(/\s+/).filter(Boolean).map(x => x.replace(/[.*+?^${}()|[\]\\"'״׳]/g,'\\$&'));
+  if (!terms.length) return t;
+  return t.replace(new RegExp('(' + terms.join('|') + ')', 'gi'), '<mark>$1</mark>');
+}
+function fmtDate(iso){
+  if (!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function matches(doc, q){
+  if (!q.trim()) return true;
+  const annexQ = q.trim().match(/^נספח\s*(\S+)$/);
+  if (annexQ) return norm(doc.annex) === norm(annexQ[1]);
+  const c =state.cases.find(x => x.id === doc.caseId);
+  const folder = state.folders.find(x => x.id === doc.folderId);
+  const hay = norm([doc.title, doc.notes, doc.type, doc.annex && ('נספח ' + doc.annex), doc.fileName, (doc.paths||[]).map(p => p.path.split('/').pop()).join(' '), fmtDate(doc.date), docText(doc), folder?.name, c?.client, c?.title, c?.caseNumber].join(' '));
+  return q.trim().split(/\s+/).every(term => hay.includes(norm(term)));
+}
+const collator = new Intl.Collator('he', { numeric: true, sensitivity: 'base' });
+function sortDocs(list, how){
+  const a = [...list];
+  if (how === 'date-desc') a.sort((x,y) => (y.date||'').localeCompare(x.date||''));
+  if (how === 'date-asc')  a.sort((x,y) => (x.date||'').localeCompare(y.date||''));
+  if (how === 'annex')     a.sort((x,y) => (!x.annex) - (!y.annex) || collator.compare(x.annex||'', y.annex||''));
+  if (how === 'title')     a.sort((x,y) => collator.compare(x.title, y.title));
+  return a;
+}
+let TEXTS = {};
+const readable = (d, i) => TEXTS[d.id]?.[String(i)];
+const pathLinks = (d, cls = 'btn small') => (d.paths || []).map((p, i) => {
+  const r = readable(d, i);
+  if (r && r.kind !== 'html') return `<button type="button" class="${cls}" data-action="read" data-id="${d.id}" data-i="${i}">📖 קריאה</button>`;
+  return (r ? `<button type="button" class="${cls}" data-action="read" data-id="${d.id}" data-i="${i}">📖 קריאה</button> ` : '') +
+    `<a class="${cls}" data-action="ext" data-id="${d.id}" data-i="${i}" href="#" title="${esc(p.path.split('/').pop())}">📂 ${esc(p.label)}${r ? ' (מקור)' : ''}</a>`;
+}).join(' ');
+
+/* ---------- שיתוף קובץ לאפליקציות אחרות (וואטסאפ, מייל וכו') ---------- */
+const canShareFiles = () => SRV.on && !!navigator.share && !!navigator.canShare;
+const shareBtns = (d, cls) => (d.paths || []).map((p, i) =>
+  `<button type="button" class="${cls}" data-action="share" data-id="${d.id}" data-i="${i}">📤 שיתוף${d.paths.length > 1 ? ' ' + esc(p.label) : ''}</button>`).join(' ');
+const shareButtons = (d) => canShareFiles() && d.paths?.length ? `<div class="cur">${shareBtns(d, 'btn small')}</div>` : '';
+async function shareFile(getBlob, name){
+  toast('מכין את הקובץ לשיתוף…');
+  let file;
+  try {
+    const b = await getBlob();
+    file = new File([b], name, { type: b.type || 'application/octet-stream' });
+  } catch { alert('לא הצלחתי להכין את הקובץ לשיתוף. יש לוודא שיש חיבור לאינטרנט.'); return; }
+  if (!navigator.canShare({ files: [file] })){ alert('הטלפון לא מאפשר לשתף קובץ מהסוג הזה.'); return; }
+  try { await navigator.share({ files: [file], title: name }); }
+  catch (err) {
+    // קובץ גדול לוקח זמן להוריד, והדפדפן דורש לחיצה חדשה כדי לשתף
+    if (err.name === 'NotAllowedError') shareReady(file);
+  }
+}
+function shareReady(file){
+  openDialog('הקובץ מוכן לשיתוף', `<p>${esc(file.name)}</p>`,
+    `<span class="spacer"></span><button class="btn" value="cancel">ביטול</button><button class="btn primary" value="share">📤 שיתוף</button>`,
+    async (a) => { if (a === 'share'){ try { await navigator.share({ files: [file], title: file.name }); } catch {} } });
+}
+
+/* ---------- reader: md / txt / csv / Word ---------- */
+function mdToHtml(src){
+  const out = []; let list = null, para = [], table = [];
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/~~(.+?)~~/g, '<s>$1</s>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  const endPara = () => { if (para.length){ out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; } };
+  const endList = () => { if (list){ out.push(`</${list}>`); list = null; } };
+  const endTable = () => {
+    if (!table.length) return;
+    const rows = table.filter(r => !/^[\s|:\-]+$/.test(r)).map(r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim())));
+    out.push('<table>' + rows.map((r, i) => '<tr>' + r.map(c => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('') + '</tr>').join('') + '</table>');
+    table = [];
+  };
+  const endAll = () => { endPara(); endList(); endTable(); };
+  for (const l of src.replace(/\r/g, '').split('\n')){
+    let m;
+    if (!l.trim()){ endAll(); continue; }
+    if (/^\s*\|.*\|\s*$/.test(l)){ endPara(); endList(); table.push(l); continue; }
+    endTable();
+    if ((m = l.match(/^(#{1,6})\s+(.*)/))){ endAll(); const n = Math.min(m[1].length + 1, 5); out.push(`<h${n}>${inline(m[2])}</h${n}>`); continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)){ endAll(); out.push('<hr>'); continue; }
+    if ((m = l.match(/^(\s*)(?:[-*•]|(\d+)[.)])\s+(.*)/))){
+      endPara(); const kind = m[2] ? 'ol' : 'ul';
+      if (list !== kind){ endList(); out.push(`<${kind}>`); list = kind; }
+      out.push(`<li${m[1].length >= 2 ? ' class="sub"' : ''}>${inline(m[3])}</li>`); continue;
+    }
+    if ((m = l.match(/^>\s?(.*)/))){ endAll(); out.push(`<blockquote>${inline(m[1])}</blockquote>`); continue; }
+    endList(); para.push(l);
+  }
+  endAll();
+  return out.join('');
+}
+function csvToHtml(src){
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < src.length; i++){
+    const ch = src[i];
+    if (q){ if (ch === '"' && src[i+1] === '"'){ cell += '"'; i++; } else if (ch === '"') q = false; else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ','){ row.push(cell); cell = ''; }
+    else if (ch === '\n'){ row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell || row.length){ row.push(cell); rows.push(row); }
+  return '<table>' + rows.map((r, i) => '<tr>' + r.map(c => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join('') + '</tr>').join('') + '</table>';
+}
+function openReader(docId, i){
+  const d = state.docs.find(x => x.id === docId);
+  const r = readable(d, i); if (!r) return;
+  const p = d.paths[i];
+  const body = r.kind === 'md' ? mdToHtml(r.body) : r.kind === 'csv' ? csvToHtml(r.body)
+             : r.kind === 'html' ? r.body : `<div class="plain">${esc(r.body)}</div>`;
+  openDialog(esc(d.title), `<div class="reader">${body}</div>`,
+    `<span class="hint">עותק לקריאה · המקור: ${esc(p.path.split('/').slice(-2).join(' / '))}</span><span class="spacer"></span>` +
+    (r.kind === 'html' ? `<a class="btn" data-action="ext" data-id="${d.id}" data-i="${i}" href="#">📂 פתיחת המקור ב־Word</a>` : '') +
+    (canShareFiles() ? `<button type="button" class="btn" data-action="share" data-id="${d.id}" data-i="${i}">📤 שיתוף</button>` : '') +
+    `<button class="btn primary" value="cancel">סגירה</button>`, () => {}, 'wide');
+}
+const plainCache = new Map();
+function docText(d){
+  if (!TEXTS[d.id]) return '';
+  if (!plainCache.has(d.id)) plainCache.set(d.id, Object.values(TEXTS[d.id]).map(t => t.body.replace(/<[^>]+>/g, ' ')).join(' '));
+  return plainCache.get(d.id);
+}
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ---------- render ---------- */
+function render(){
+  if (!SRV.on) return loginScreen();
+  if (view.screen === 'case' && !state.cases.find(c => c.id === view.caseId)) view.screen = 'home';
+  view.screen === 'case' ? renderCase() : renderHome();
+  window.scrollTo(0, 0);
+}
+
+function renderHome(){
+  const fab = $('#fab'); fab.textContent = '+ תיק חדש'; fab.dataset.action = 'new-case';
+  $('#app').innerHTML = `
+    <div class="pagehead">
+      <div class="grow"><h2>התיקים שלי</h2><div class="sub">${state.cases.length} תיקים · חיפוש בכל המסמכים בכל התיקים</div></div>
+      <button class="btn primary hide-mobile" data-action="new-case">+ תיק חדש</button>
+    </div>
+    <div class="toolbar"><div class="search"><input id="homeQ" type="search" placeholder="חיפוש: שם לקוח, מסמך, נספח, הערה…" value="${esc(view.homeQ)}" autocomplete="off"></div></div>
+    <div id="homeBody"></div>`;
+  $('#homeQ').addEventListener('input', e => { view.homeQ = e.target.value; renderHomeBody(); });
+  renderHomeBody();
+}
+
+function renderHomeBody(){
+  const q = view.homeQ;
+  const body = $('#homeBody');
+  if (q.trim()){
+    const cases = state.cases.filter(c => norm([c.client,c.title,c.caseNumber,c.court,c.notes].join(' ')).includes(norm(q.trim())));
+    const docs = sortDocs(state.docs.filter(d => matches(d, q)), 'date-desc');
+    body.innerHTML = `
+      ${cases.length ? `<div class="count-line">תיקים (${cases.length})</div><div class="grid" style="margin-bottom:18px">${cases.map(caseCard).join('')}</div>` : ''}
+      <div class="count-line">מסמכים (${docs.length})</div>
+      ${docs.length ? `<div class="docs">${docs.map(d => docRow(d, q, true)).join('')}</div>` : `<div class="empty card">לא נמצאו מסמכים עבור "${esc(q)}"</div>`}`;
+    return;
+  }
+  body.innerHTML = state.cases.length
+    ? `<div class="grid">${state.cases.map(caseCard).join('')}</div>`
+    : `<div class="empty card">עדיין אין תיקים. לחצו על "תיק חדש" כדי להתחיל.</div>`;
+}
+
+function caseCard(c){
+  const n = state.docs.filter(d => d.caseId === c.id).length;
+  const fn = state.folders.filter(f => f.caseId === c.id).length;
+  return `<button class="card casecard" data-action="open-case" data-id="${c.id}">
+    <div class="folderbar"></div>
+    <div class="client">${esc(c.client)}${c.sample ? '<span class="sample-tag">לדוגמה</span>' : ''}</div>
+    <div class="title">${esc(c.title)}</div>
+    <div class="meta"><span>${esc(c.caseNumber || '')}</span><span>📁 ${fn} תיקיות</span><span>📄 ${n} מסמכים</span></div>
+  </button>`;
+}
+
+function renderCase(){
+  const c = state.cases.find(x => x.id === view.caseId);
+  const fab = $('#fab'); fab.textContent = '+ מסמך'; fab.dataset.action = 'new-doc';
+  const folders = state.folders.filter(f => f.caseId === c.id);
+  if (view.folderId !== 'all' && !folders.find(f => f.id === view.folderId)) view.folderId = 'all';
+  const caseDocs = state.docs.filter(d => d.caseId === c.id);
+  const cnt = (fid) => caseDocs.filter(d => d.folderId === fid).length;
+  const cur = folders.find(f => f.id === view.folderId);
+
+  $('#app').innerHTML = `
+    <button class="back" data-action="home">→ חזרה לכל התיקים</button>
+    <div class="pagehead">
+      <div class="grow">
+        <h2>${esc(c.client)}${c.sample ? '<span class="sample-tag">תיק לדוגמה</span>' : ''}</h2>
+        <div class="sub">${esc(c.title)}${c.caseNumber ? ' · ' + esc(c.caseNumber) : ''}${c.court ? ' · ' + esc(c.court) : ''}</div>
+        ${c.notes ? `<div class="sub" style="margin-top:4px">📝 ${esc(c.notes)}</div>` : ''}
+      </div>
+      <button class="btn small" data-action="edit-case">עריכת תיק</button>
+      <button class="btn small" data-action="print">🖨 רשימת נספחים</button>
+    </div>
+    <div class="caselayout">
+      <nav class="card folders" aria-label="תיקיות">
+        <h3>תיקיות</h3>
+        <button class="folder ${view.folderId==='all'?'active':''}" data-action="folder" data-id="all"><span class="ficon">🗂</span><span class="name">כל המסמכים</span><span class="count">${caseDocs.length}</span></button>
+        ${folders.map(f => `<button class="folder ${view.folderId===f.id?'active':''}" data-action="folder" data-id="${f.id}"><span class="ficon">📁</span><span class="name">${esc(f.name)}</span><span class="count">${cnt(f.id)}</span></button>`).join('')}
+        ${cnt('') ? `<button class="folder ${view.folderId===''?'active':''}" data-action="folder" data-id=""><span class="ficon">📄</span><span class="name">ללא תיקייה</span><span class="count">${cnt('')}</span></button>` : ''}
+        <button class="btn small add" data-action="new-folder">+ תיקייה</button>
+        ${cur ? `<div class="folder-actions"><button class="btn small" data-action="edit-folder">שינוי שם</button><button class="btn small danger" data-action="delete-folder">מחיקה</button></div>` : ''}
+      </nav>
+      <section>
+        ${cur ? `<div class="only-mobile" style="margin:-4px 0 10px"><button class="btn small" data-action="edit-folder">שינוי שם תיקייה</button> <button class="btn small danger" data-action="delete-folder">מחיקת תיקייה</button></div>` : ''}
+        <div class="toolbar">
+          <div class="search"><input id="caseQ" type="search" placeholder="חיפוש בתיק…" value="${esc(view.q)}" autocomplete="off"></div>
+          <select class="ctl" id="typeF" aria-label="סינון לפי סוג"><option value="">כל הסוגים</option>${DOC_TYPES.map(t => `<option ${view.type===t?'selected':''}>${t}</option>`).join('')}</select>
+          <select class="ctl" id="sortF" aria-label="מיון">
+            <option value="date-desc" ${view.sort==='date-desc'?'selected':''}>תאריך – חדש לישן</option>
+            <option value="date-asc" ${view.sort==='date-asc'?'selected':''}>תאריך – ישן לחדש</option>
+            <option value="annex" ${view.sort==='annex'?'selected':''}>לפי מספר נספח</option>
+            <option value="title" ${view.sort==='title'?'selected':''}>לפי שם</option>
+          </select>
+          <button class="btn primary hide-mobile" data-action="new-doc">+ מסמך</button>
+        </div>
+        <div id="docList"></div>
+      </section>
+    </div>`;
+  $('#caseQ').addEventListener('input', e => { view.q = e.target.value; renderDocList(); });
+  $('#typeF').addEventListener('change', e => { view.type = e.target.value; renderDocList(); });
+  $('#sortF').addEventListener('change', e => { view.sort = e.target.value; renderDocList(); });
+  renderDocList();
+}
+
+function currentDocs(){
+  return sortDocs(state.docs.filter(d =>
+    d.caseId === view.caseId &&
+    (view.folderId === 'all' || d.folderId === view.folderId) &&
+    (!view.type || d.type === view.type) &&
+    matches(d, view.q)
+  ), view.sort);
+}
+
+function renderDocList(){
+  const list = currentDocs();
+  $('#docList').innerHTML = list.length
+    ? `<div class="count-line">${list.length} מסמכים</div><div class="docs">${list.map(d => docRow(d, view.q, false)).join('')}</div>`
+    : `<div class="empty card">${view.q || view.type ? 'לא נמצאו מסמכים תואמים' : 'אין עדיין מסמכים כאן. לחצו "+ מסמך" כדי להוסיף.'}</div>`;
+}
+
+function docRow(d, q, showCase){
+  const folder = state.folders.find(f => f.id === d.folderId);
+  const c = state.cases.find(x => x.id === d.caseId);
+  return `<div class="card doc" role="button" tabindex="0" data-action="open-doc" data-id="${d.id}">
+    <div class="annex ${d.annex ? '' : 'none'}">${d.annex ? `<small>נספח</small><b>${hl(d.annex, q)}</b>` : '<small>ללא</small><small>נספח</small>'}</div>
+    <div>
+      ${showCase ? `<div class="resultcase">${esc(c?.client || '')}</div>` : ''}
+      <div class="t">${hl(d.title, q)}</div>
+      <div class="m"><span class="chip">${hl(d.type || 'אחר', q)}</span>${folder ? `<span>📁 ${hl(folder.name, q)}</span>` : ''}<span class="only-mobile">📅 ${fmtDate(d.date)}</span></div>
+      ${d.notes ? `<div class="notes">${hl(d.notes, q)}</div>` : ''}
+    </div>
+    <div class="side"><span class="hide-mobile">📅 ${fmtDate(d.date)}</span>${d.fileId ? `<span class="fileflag">📎 קובץ מצורף</span>` : ''}${d.fileId && canShareFiles() ? `<button type="button" class="linkbtn share" data-action="share-att" data-id="${d.id}">📤 שיתוף</button>` : ''}${d.paths?.length ? `<span class="links">${pathLinks(d, 'linkbtn')}${canShareFiles() ? ' ' + shareBtns(d, 'linkbtn share') : ''}</span>` : ''}</div>
+  </div>`;
+}
+
+/* ---------- dialogs ---------- */
+const dlg = $('#dlg'), form = $('#dlgForm');
+function openDialog(title, bodyHtml, footHtml, onSubmit, cls = ''){
+  dlg.className = cls;
+  form.innerHTML = `<div class="dlg-head">${title}</div><div class="dlg-body">${bodyHtml}</div><div class="dlg-foot">${footHtml}</div>`;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const action = e.submitter?.value;
+    if (action === 'cancel') return dlg.close();
+    const ok = await onSubmit(action, new FormData(form));
+    if (ok !== false) dlg.close();
+  };
+  dlg.showModal();
+  const first = form.querySelector('input:not([type=file]),textarea');
+  if (first && window.matchMedia('(min-width:761px)').matches) first.focus();
+}
+const field = (label, name, val = '', attrs = '') =>
+  `<div class="field"><label for="f_${name}">${label}</label><input id="f_${name}" name="${name}" value="${esc(val)}" ${attrs}></div>`;
+const foot = (del) => `${del ? `<button class="btn danger" value="delete">מחיקה</button>` : ''}<span class="spacer"></span><button class="btn" value="cancel" formnovalidate>ביטול</button><button class="btn primary" value="save">שמירה</button>`;
+
+function caseDialog(c){
+  const isNew = !c; c = c || {};
+  openDialog(isNew ? 'תיק חדש' : 'עריכת תיק', `
+    ${field('שם הלקוח *', 'client', c.client, 'required')}
+    ${field('נושא התיק', 'title', c.title, 'placeholder="למשל: תביעה כספית, גירושין, עסקת מקרקעין"')}
+    <div class="row2">${field('מספר תיק', 'caseNumber', c.caseNumber)}${field('ערכאה', 'court', c.court)}</div>
+    <div class="field"><label for="f_notes">הערות</label><textarea id="f_notes" name="notes">${esc(c.notes)}</textarea></div>
+    ${isNew ? `<div class="hint">ייווצרו אוטומטית תיקיות בסיס: כתבי טענות, ראיות, התכתבויות, החלטות. אפשר לשנות אחר כך.</div>` : ''}`,
+    foot(!isNew), async (action, fd) => {
+      if (action === 'delete'){
+        const n = state.docs.filter(d => d.caseId === c.id).length;
+        if (!confirm(`למחוק את התיק "${c.client}" ואת כל ${n} המסמכים שבו? לא ניתן לשחזר.`)) return false;
+        for (const d of state.docs.filter(d => d.caseId === c.id)) if (d.fileId) await files.del(d.fileId);
+        state.docs = state.docs.filter(d => d.caseId !== c.id);
+        state.folders = state.folders.filter(f => f.caseId !== c.id);
+        state.cases = state.cases.filter(x => x.id !== c.id); markDeleted(c.id);
+        save(); view.screen = 'home'; render(); toast('התיק נמחק'); return;
+      }
+      const client = fd.get('client').trim();
+      if (!client){ alert('יש להזין שם לקוח'); return false; }
+      const data = { client, title: fd.get('title').trim(), caseNumber: fd.get('caseNumber').trim(), court: fd.get('court').trim(), notes: fd.get('notes').trim() };
+      if (isNew){
+        const id = uid();
+        state.cases.unshift({ id, ...data, created: new Date().toISOString().slice(0,10) });
+        ['כתבי טענות','ראיות','התכתבויות','החלטות'].forEach(name => state.folders.push({ id: uid(), caseId: id, name }));
+        Object.assign(view, { screen: 'case', caseId: id, folderId: 'all', q: '', type: '' });
+      } else Object.assign(c, data);
+      save(); render(); toast('נשמר');
+    });
+}
+
+function folderDialog(f){
+  const isNew = !f;
+  openDialog(isNew ? 'תיקייה חדשה' : 'שינוי שם תיקייה', field('שם התיקייה *', 'name', f?.name, 'required placeholder="למשל: תצהירים, חשבוניות, מומחים"'), foot(false), (a, fd) => {
+    const name = fd.get('name').trim();
+    if (!name){ alert('יש להזין שם'); return false; }
+    if (isNew){ const id = uid(); state.folders.push({ id, caseId: view.caseId, name }); view.folderId = id; }
+    else f.name = name;
+    save(); renderCase(); toast('נשמר');
+  });
+}
+
+function docDialog(d){
+  const isNew = !d; d = d || { date: new Date().toISOString().slice(0,10), type: '', folderId: view.folderId === 'all' ? '' : view.folderId };
+  const caseId = d.caseId || view.caseId;
+  const folders = state.folders.filter(f => f.caseId === caseId);
+  openDialog(isNew ? 'מסמך חדש' : 'פרטי מסמך', `
+    ${field('שם המסמך *', 'title', d.title, 'required')}
+    <div class="row2">
+      ${field('תאריך', 'date', d.date, 'type="date"')}
+      ${field('מספר נספח', 'annex', d.annex, 'placeholder="למשל: 7 או 7א"')}
+    </div>
+    <div class="row2">
+      <div class="field"><label for="f_type">סוג מסמך</label><select id="f_type" name="type"><option value="">— בחירה —</option>${DOC_TYPES.map(t => `<option ${d.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+      <div class="field"><label for="f_folder">תיקייה</label><select id="f_folder" name="folderId"><option value="">ללא תיקייה</option>${folders.map(f => `<option value="${f.id}" ${d.folderId===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div>
+    </div>
+    <div class="field"><label for="f_notes">הערות</label><textarea id="f_notes" name="notes" placeholder="נקודות חשובות, מה להדגיש, למה לשים לב…">${esc(d.notes)}</textarea></div>
+    ${d.paths?.length ? `<div class="field"><label>קבצים במחשב (המקור לא שונה)</label><div class="filebox"><div class="cur">${pathLinks(d)}</div>${shareButtons(d)}<div class="hint">${d.paths.map(p => esc(p.path.replace(/^\/Users\/[^/]+\/Documents\//, ''))).join('<br>')}</div></div></div>` : ''}
+    <div class="field"><label>${d.paths?.length ? 'קובץ נוסף (אופציונלי)' : 'קובץ'}</label><div class="filebox">
+      ${d.fileId ? `<div class="cur">📎 <span>${esc(d.fileName)}</span><button type="button" class="btn small" data-action="view-file" data-id="${d.id}">פתיחה</button>${canShareFiles() ? `<button type="button" class="btn small" data-action="share-att" data-id="${d.id}">📤 שיתוף</button>` : ''}<label class="hint"><input type="checkbox" name="removeFile"> הסרת הקובץ</label></div>` : ''}
+      <input type="file" name="file" accept=".pdf,.doc,.docx,image/*,.txt,.rtf,.xls,.xlsx,.msg,.eml">
+      <div class="hint">אפשר לצלם מסמך ישירות מהטלפון. הקובץ נשמר רק במכשיר הזה.</div>
+    </div></div>`,
+    foot(!isNew), async (action, fd) => {
+      if (action === 'delete'){
+        if (!confirm(`למחוק את המסמך "${d.title}"? לא ניתן לשחזר.`)) return false;
+        if (d.fileId) await files.del(d.fileId);
+        state.docs = state.docs.filter(x => x.id !== d.id); markDeleted(d.id);
+        save(); refresh(); toast('המסמך נמחק'); return;
+      }
+      const title = fd.get('title').trim();
+      if (!title){ alert('יש להזין שם מסמך'); return false; }
+      const data = { title, date: fd.get('date'), annex: fd.get('annex').trim(), type: fd.get('type'), folderId: fd.get('folderId'), notes: fd.get('notes').trim() };
+      const target = isNew ? { id: uid(), caseId, fileId: '', fileName: '' } : d;
+      Object.assign(target, data);
+      const file = fd.get('file');
+      try {
+        if ((fd.get('removeFile') || (file && file.size)) && target.fileId){ await files.del(target.fileId); target.fileId = ''; target.fileName = ''; }
+        if (file && file.size){ target.fileId = await files.put(uid(), file); target.fileName = file.name; }
+      } catch (err) { alert('שמירת הקובץ ב־Google Drive נכשלה. פרטי המסמך יישמרו בלי הקובץ.'); }
+      if (isNew) state.docs.push(target);
+      save(); refresh(); toast('נשמר');
+    });
+}
+
+function refresh(){ view.screen === 'case' ? renderCase() : renderHomeBody(); }
+
+async function viewFile(docId){
+  const d = state.docs.find(x => x.id === docId);
+  if (SRV.on && d?.fileId) return openInDrive(async () => d.fileId);
+  const blob = d?.fileId && await files.get(d.fileId);
+  if (!blob) return alert('הקובץ לא נמצא במכשיר הזה.');
+  const url = URL.createObjectURL(blob);
+  const w = window.open(url, '_blank');
+  if (!w){ const a = document.createElement('a'); a.href = url; a.download = d.fileName; a.click(); }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function printIndex(){
+  const c = state.cases.find(x => x.id === view.caseId);
+  const list = sortDocs(state.docs.filter(d => d.caseId === c.id && d.annex), 'annex');
+  $('#printArea').innerHTML = `<h2>רשימת נספחים</h2><div>${esc(c.client)} · ${esc(c.title)} ${c.caseNumber ? '· ' + esc(c.caseNumber) : ''}</div>
+    <table><thead><tr><th>נספח</th><th>שם המסמך</th><th>סוג</th><th>תאריך</th></tr></thead>
+    <tbody>${list.map(d => `<tr><td>${esc(d.annex)}</td><td>${esc(d.title)}</td><td>${esc(d.type)}</td><td>${fmtDate(d.date)}</td></tr>`).join('') || '<tr><td colspan="4">אין מסמכים עם מספר נספח</td></tr>'}</tbody></table>`;
+  window.print();
+}
+
+function backupDialog(){
+  openDialog('גיבוי וייבוא', `
+    <p>כל המידע נשמר ב־<b>Google Drive שלך</b>, בתיקייה \"תיק דיגיטלי\". אפשר גם להוריד עותק גיבוי למכשיר.</p>
+    <p class="hint">הגיבוי כולל את פרטי התיקים, התיקיות והמסמכים. הקבצים עצמם נשארים ב־Drive.</p>
+    <div class="field"><label>ייבוא מקובץ גיבוי (מחליף את הנתונים הנוכחיים)</label><input type="file" name="import" accept=".json,application/json"></div>`,
+    `<button class="btn" value="export">⬇ הורדת גיבוי</button><button class="btn" value="import">⬆ ייבוא</button><span class="spacer"></span><button class="btn" value="cancel">סגירה</button>`,
+    async (action, fd) => {
+      if (action === 'export'){
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = `גיבוי-תיק-דיגיטלי-${new Date().toISOString().slice(0,10)}.json`; a.click();
+        toast('קובץ הגיבוי הורד'); return false;
+      }
+      if (action === 'import'){
+        const f = fd.get('import');
+        if (!f || !f.size){ alert('יש לבחור קובץ גיבוי'); return false; }
+        try {
+          const data = JSON.parse(await f.text());
+          if (!Array.isArray(data.cases) || !Array.isArray(data.docs) || !Array.isArray(data.folders)) throw 0;
+          if (!confirm('הייבוא יחליף את כל הנתונים הנוכחיים. להמשיך?')) return false;
+          state = data; save(); view.screen = 'home'; render(); toast('הנתונים יובאו');
+        } catch { alert('הקובץ אינו קובץ גיבוי תקין'); return false; }
+      }
+    });
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const a = el.dataset.action, id = el.dataset.id;
+  switch (a){
+    case 'home': Object.assign(view, { screen: 'home' }); render(); break;
+    case 'open-case': Object.assign(view, { screen: 'case', caseId: id, folderId: 'all', q: '', type: '' }); render(); break;
+    case 'folder': view.folderId = id; renderCase(); break;
+    case 'new-case': caseDialog(); break;
+    case 'edit-case': caseDialog(state.cases.find(c => c.id === view.caseId)); break;
+    case 'new-folder': folderDialog(); break;
+    case 'edit-folder': folderDialog(state.folders.find(f => f.id === view.folderId)); break;
+    case 'delete-folder': {
+      const f = state.folders.find(x => x.id === view.folderId);
+      const n = state.docs.filter(d => d.folderId === f.id).length;
+      if (!confirm(`למחוק את התיקייה "${f.name}"?${n ? ` ${n} המסמכים שבה יעברו ל"ללא תיקייה" ולא יימחקו.` : ''}`)) return;
+      state.docs.forEach(d => { if (d.folderId === f.id) d.folderId = ''; });
+      state.folders = state.folders.filter(x => x.id !== f.id); markDeleted(f.id);
+      view.folderId = 'all'; save(); renderCase(); toast('התיקייה נמחקה'); break;
+    }
+    case 'new-doc': docDialog(); break;
+    case 'open-doc': {
+      const d = state.docs.find(x => x.id === id);
+      if (view.screen === 'home') { view.caseId = d.caseId; }
+      docDialog(d); break;
+    }
+    case 'ext': {
+      e.preventDefault();
+      const d = state.docs.find(x => x.id === id), p = d?.paths?.[el.dataset.i];
+      if (p) openInDrive(() => drive.resolve(p.path));
+      break;
+    }
+    case 'share': {
+      e.preventDefault();
+      const d = state.docs.find(x => x.id === id), p = d?.paths?.[el.dataset.i];
+      if (p) shareFile(async () => drive.blob(await drive.resolve(p.path)), p.path.split('/').pop());
+      break;
+    }
+    case 'share-att': {
+      e.preventDefault();
+      const d = state.docs.find(x => x.id === id);
+      if (d?.fileId) shareFile(() => drive.blob(d.fileId), d.fileName || d.title);
+      break;
+    }
+    case 'read': e.preventDefault(); openReader(id, el.dataset.i); break;
+    case 'view-file': e.preventDefault(); viewFile(id); break;
+    case 'print': printIndex(); break;
+    case 'backup': backupDialog(); break;
+    case 'logout': signOut(); break;
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.doc[data-action]')) { e.preventDefault(); e.target.click(); }
+});
+
+/* ---------- Google Drive ---------- */
+/* מזהה הלקוח של Google (לא סודי). כל הנתונים נשארים ב־Drive של המשתמש. */
+const CLIENT_ID = '__CLIENT_ID__';
+const SCOPE = 'https://www.googleapis.com/auth/drive';
+const NAMES = { root: 'תיק דיגיטלי', data: 'נתוני האפליקציה', att: 'קבצים מצורפים' };
+const FOLDER = 'application/vnd.google-apps.folder';
+const API = 'https://www.googleapis.com/drive/v3/';
+const UP = 'https://www.googleapis.com/upload/drive/v3/files';
+const G = { token: null, exp: 0, ids: {}, kids: new Map(), driveVer: null, tc: null };
+try { const t = JSON.parse(sessionStorage.getItem('gtok')); if (t && t.e > Date.now() + 60000){ G.token = t.t; G.exp = t.e; } } catch {}
+
+const AUTH = 'auth';
+const tokenOk = () => G.token && Date.now() < G.exp - 60000;
+function gisReady(){
+  return new Promise((res, rej) => {
+    let n = 0;
+    (function w(){ if (window.google?.accounts?.oauth2) return res(); if (++n > 100) return rej(new Error('gis')); setTimeout(w, 100); })();
+  });
+}
+/* בקשת הרשאה מ־Google. חייבת לקרות מתוך לחיצה של המשתמש (חלון קופץ). */
+function requestToken(){
+  return new Promise((res, rej) => {
+    if (!G.tc) G.tc = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: () => {} });
+    G.tc.callback = (r) => {
+      if (r.error) return rej(r);
+      G.token = r.access_token; G.exp = Date.now() + (+r.expires_in || 3600) * 1000;
+      sessionStorage.setItem('gtok', JSON.stringify({ t: G.token, e: G.exp }));
+      res(G.token);
+    };
+    G.tc.error_callback = rej;
+    const hint = localStorage.getItem('ghint');
+    G.tc.requestAccessToken(hint ? { prompt: '', login_hint: hint } : {});
+  });
+}
+/* חידוש שקט: כשההרשאה (שעה) עומדת לפוג, כל לחיצה באפליקציה מחדשת אותה ברקע */
+document.addEventListener('click', () => {
+  if (SRV.on && G.token && Date.now() > G.exp - 10 * 60000 && window.google?.accounts?.oauth2) requestToken().catch(() => {});
+}, true);
+
+async function gfetch(url, opt = {}){
+  if (!tokenOk()){ needAuth(); throw new Error(AUTH); }
+  const r = await fetch(url.startsWith('http') ? url : API + url, { ...opt, headers: { ...(opt.headers || {}), Authorization: 'Bearer ' + G.token } });
+  if (r.status === 401){ G.token = null; sessionStorage.removeItem('gtok'); needAuth(); throw new Error(AUTH); }
+  if (!r.ok) throw new Error('drive ' + r.status);
+  return r;
+}
+const N = (x) => String(x).normalize('NFC');
+async function children(folderId){
+  if (G.kids.has(folderId)) return G.kids.get(folderId);
+  const map = new Map(); let page = '';
+  do {
+    const q = encodeURIComponent(`'${folderId}' in parents and trashed=false`);
+    const j = await (await gfetch(`files?q=${q}&fields=nextPageToken,files(id,name,mimeType,version)&pageSize=1000${page ? '&pageToken=' + page : ''}`)).json();
+    for (const f of j.files) if (!map.has(N(f.name))) map.set(N(f.name), f);
+    page = j.nextPageToken;
+  } while (page);
+  G.kids.set(folderId, map);
+  return map;
+}
+async function child(folderId, name){ return (await children(folderId)).get(N(name)); }
+async function mkFolder(name, parent){
+  const r = await gfetch('files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, mimeType: FOLDER, parents: [parent] }) });
+  G.kids.delete(parent);
+  return (await r.json()).id;
+}
+const drive = {
+  json: async (id) => (await gfetch(`files/${id}?alt=media`, { cache: 'no-store' })).json(),
+  blob: async (id) => (await gfetch(`files/${id}?alt=media`)).blob(),
+  trash: (id) => gfetch(`files/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"trashed":true}' }),
+  /* נתיב הקובץ המקורי במחשב ← הקובץ המקביל בתיקייה ב־Drive */
+  async resolve(path){
+    const P = N(path);
+    const src = (G.srcs || []).map(f => ({ f, i: P.indexOf('/' + f.name + '/') })).filter(x => x.i >= 0).sort((a, b) => b.i - a.i)[0];
+    if (!src) throw new Error('missing');
+    let id = src.f.id;
+    for (const part of P.slice(src.i + src.f.name.length + 2).split('/')){
+      const f = await child(id, part);
+      if (!f) throw new Error('missing');
+      id = f.id;
+    }
+    return id;
+  },
+  async upload(file){
+    if (!G.ids.att) G.ids.att = (await child(G.ids.root, NAMES.att))?.id || await mkFolder(NAMES.att, G.ids.root);
+    const meta = { name: file.name || 'קובץ', parents: [G.ids.att] };
+    const fd = new FormData();
+    fd.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+    fd.append('file', file);
+    const r = await gfetch(UP + '?uploadType=multipart&fields=id', { method: 'POST', body: fd });
+    return (await r.json()).id;
+  },
+};
+/* פתיחת קובץ בצפייה של Google Drive (בטלפון נפתח באפליקציית Drive או בדפדפן) */
+async function openInDrive(getId){
+  const w = window.open('', '_blank');
+  try {
+    const id = await getId();
+    const url = 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view';
+    if (w) w.location.href = url; else location.href = url;
+  } catch (err) {
+    if (w) w.close();
+    if (err.message !== AUTH) alert(err.message === 'missing' ? 'הקובץ לא נמצא בתיקייה ב־Google Drive.' : 'לא הצלחתי לפתוח את הקובץ. יש לוודא שיש חיבור לאינטרנט.');
+  }
+}
+
+/* ---------- מסך כניסה וחיבור מחדש ---------- */
+function loginScreen(msg){
+  $('#fab').style.display = 'none';
+  $('#app').innerHTML = `<div class="card" style="max-width:420px;margin:12vh auto 0;padding:26px 22px;text-align:center">
+    <h2 style="margin:0 0 8px;color:var(--brand)">⚖︎ תיק דיגיטלי</h2>
+    <p style="color:var(--muted);margin:0 0 18px">התיקים שמורים ב־Google Drive שלך. כדי לפתוח אותם צריך להתחבר עם חשבון Google.</p>
+    ${msg ? `<p style="color:var(--danger);font-size:14px">${esc(msg)}</p>` : ''}
+    <button class="btn primary" data-action="g-login" style="width:100%;justify-content:center;padding:12px">כניסה עם Google</button></div>`;
+}
+function needAuth(){
+  if (!SRV.on) return;
+  let bar = $('#authbar');
+  if (bar) return;
+  bar = document.createElement('div'); bar.id = 'authbar';
+  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:30;background:#b8862b;color:#fff;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));display:flex;gap:10px;align-items:center;justify-content:center;font-size:15px';
+  bar.innerHTML = '<span>החיבור ל־Google פג. שינויים יישמרו אחרי חיבור מחדש.</span><button class="btn small" data-action="g-relogin">התחברות</button>';
+  document.body.appendChild(bar);
+}
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-action="g-login"],[data-action="g-relogin"]');
+  if (!el) return;
+  try {
+    await gisReady();
+    await requestToken();
+    if (el.dataset.action === 'g-relogin'){ $('#authbar')?.remove(); if (SRV.dirty) pushState(); else pullState(); }
+    else start();
+  } catch (err) {
+    if (el.dataset.action === 'g-login') loginScreen(err?.type === 'popup_closed' ? '' : 'החיבור ל־Google לא הצליח. אפשר לנסות שוב.');
+  }
+});
+function signOut(){
+  if (!confirm('להתנתק מ־Google במכשיר הזה?')) return;
+  try { if (G.token) google.accounts.oauth2.revoke(G.token, () => {}); } catch {}
+  G.token = null; sessionStorage.clear(); localStorage.removeItem('ghint');
+  location.reload();
+}
+
+/* ---------- סנכרון עם Drive ---------- */
+async function pushState(){
+  if (SRV.busy){ clearTimeout(SRV.timer); SRV.timer = setTimeout(pushState, 300); return; }
+  SRV.busy = true; SRV.dirty = false;
+  try {
+    const meta = await (await gfetch(`files/${G.ids.state}?fields=version`, { cache: 'no-store' })).json();
+    if (meta.version !== G.driveVer){
+      const j = await drive.json(G.ids.state);
+      if (j.version !== SRV.version){
+        G.driveVer = meta.version;
+        alert('הנתונים עודכנו בינתיים ממכשיר אחר. טוען את הגרסה העדכנית – השינוי האחרון שלך לא נשמר, יש לבצע אותו שוב.');
+        adopt(j); return;
+      }
+    }
+    const body = JSON.stringify({ version: SRV.version + 1, state });
+    const r = await gfetch(`${UP}/${G.ids.state}?uploadType=media&fields=version`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body });
+    G.driveVer = (await r.json()).version; SRV.version++;
+  } catch (err) {
+    SRV.dirty = true;
+    if (err.message !== AUTH){ toast('אין חיבור ל־Google Drive – השינוי עוד לא נשמר. ננסה שוב.'); clearTimeout(SRV.timer); SRV.timer = setTimeout(pushState, 15000); }
+  }
+  finally { SRV.busy = false; }
+}
+function fixState(x){
+  x = (x && typeof x === 'object') ? x : {};
+  for (const k of ['cases','folders','docs','deleted']) if (!Array.isArray(x[k])) x[k] = [];
+  return x;
+}
+function adopt(j){
+  state = fixState(j.state); dropSample(state); SRV.version = j.version;
+  mergePreload();
+  if (dlg.open) dlg.close();
+  render();
+}
+async function pullState(){
+  if (!SRV.on || document.hidden) return;
+  if (SRV.dirty) return pushState();
+  if (SRV.busy || dlg.open) return;
+  try {
+    const meta = await (await gfetch(`files/${G.ids.state}?fields=version`, { cache: 'no-store' })).json();
+    if (meta.version === G.driveVer) return;
+    const j = await drive.json(G.ids.state);
+    G.driveVer = meta.version;
+    if (j.version !== SRV.version && j.state) adopt(j);
+  } catch {}
+}
+document.addEventListener('visibilitychange', pullState);
+window.addEventListener('online', pullState);
+
+async function start(){
+  $('#app').innerHTML = '<div class="empty">טוען את התיקים מ־Google Drive…</div>';
+  try {
+    if (!localStorage.getItem('ghint')){
+      const u = await (await gfetch('about?fields=user(emailAddress)')).json();
+      if (u.user?.emailAddress) localStorage.setItem('ghint', u.user.emailAddress);
+    }
+    const root = await child('root', NAMES.root);
+    if (!root) throw new Error('noroot');
+    G.ids.root = root.id;
+    const top = await children(root.id), data = top.get(N(NAMES.data));
+    if (!data) throw new Error('noroot');
+    /* תיקיות החומר: כל שאר התיקיות שבתוך "תיק דיגיטלי" (שמותיהן לא נכתבים בקוד הציבורי) */
+    G.srcs = [...top.values()].filter(f => f.mimeType === FOLDER && f.id !== data.id && N(f.name) !== N(NAMES.att)).map(f => ({ id: f.id, name: N(f.name) }));
+    const kids = await children(data.id);
+    const st = kids.get('state.json'), pre = kids.get('preload.json'), tx = kids.get('texts.json');
+    if (!st) throw new Error('noroot');
+    G.ids.state = st.id; G.driveVer = st.version;
+    const [j, P, T] = await Promise.all([drive.json(st.id), pre ? drive.json(pre.id) : null, tx ? drive.json(tx.id).catch(() => ({})) : {}]);
+    window.PRELOAD = P; TEXTS = T || {}; plainCache.clear();
+    SRV.on = true;
+    $('#logoutBtn').hidden = false; $('#backupBtn').hidden = false; $('#fab').style.display = '';
+    state = fixState(j.state); SRV.version = j.version || 0;
+    mergePreload();
+    if (dropSample(state)) await pushState();
+    render();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (err) {
+    if (err.message === AUTH) return loginScreen();
+    loginScreen(err.message === 'noroot' ? 'לא נמצאה התיקייה "תיק דיגיטלי" ב־Google Drive של החשבון הזה.' : 'הטעינה מ־Google Drive נכשלה. יש לוודא שיש חיבור לאינטרנט ולנסות שוב.');
+  }
+}
+function boot(){ tokenOk() ? start() : loginScreen(); }
+boot();
+</script>
+</body>
+</html>
