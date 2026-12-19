@@ -1,5 +1,5 @@
 // מאפשר התקנה כאפליקציה בטלפון. נשמר במכשיר רק קוד האפליקציה, אף פעם לא נתוני התיקים.
-const CACHE = 'tik-shell-v1';
+const CACHE = 'tik-shell-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
