@@ -737,6 +737,29 @@ const API = 'https://www.googleapis.com/drive/v3/';
 const UP = 'https://www.googleapis.com/upload/drive/v3/files';
 const G = { token: null, exp: 0, ids: {}, kids: new Map(), driveVer: null, tc: null };
 try { const t = JSON.parse(sessionStorage.getItem('gtok')); if (t && t.e > Date.now() + 60000){ G.token = t.t; G.exp = t.e; } } catch {}
+/* חזרה מדף הכניסה של Google (בטלפון): ההרשאה מגיעה בכתובת אחרי # */
+G.authErr = '';
+(function(){
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.has('access_token') && !h.has('error')) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (h.get('state') !== sessionStorage.getItem('gstate')){ G.authErr = 'state'; return; }
+  sessionStorage.removeItem('gstate');
+  if (h.has('error')){ G.authErr = h.get('error'); return; }
+  G.token = h.get('access_token'); G.exp = Date.now() + (+h.get('expires_in') || 3600) * 1000;
+  sessionStorage.setItem('gtok', JSON.stringify({ t: G.token, e: G.exp }));
+})();
+/* בטלפון ובטאבלט: כניסה בדף מלא של Google במקום חלון קופץ (חלונות קופצים נחסמים שם) */
+const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const INAPP = /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|GSA\/|; wv\)|LinkedInApp|Twitter|TikTok|Snapchat/i.test(navigator.userAgent);
+function redirectLogin(){
+  if (SRV.dirty) try { sessionStorage.setItem('gpending', JSON.stringify(state)); } catch {}
+  const st = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  sessionStorage.setItem('gstate', st);
+  const q = new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: location.origin + location.pathname, response_type: 'token', scope: SCOPE, include_granted_scopes: 'true', state: st });
+  const hint = localStorage.getItem('ghint'); if (hint) q.set('login_hint', hint);
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+}
 
 const AUTH = 'auth';
 const tokenOk = () => G.token && Date.now() < G.exp - 60000;
@@ -763,7 +786,7 @@ function requestToken(){
 }
 /* חידוש שקט: כשההרשאה (שעה) עומדת לפוג, כל לחיצה באפליקציה מחדשת אותה ברקע */
 document.addEventListener('click', () => {
-  if (SRV.on && G.token && Date.now() > G.exp - 10 * 60000 && window.google?.accounts?.oauth2) requestToken().catch(() => {});
+  if (!MOBILE && SRV.on && G.token && Date.now() > G.exp - 10 * 60000 && window.google?.accounts?.oauth2) requestToken().catch(() => {});
 }, true);
 
 async function gfetch(url, opt = {}){
@@ -838,6 +861,7 @@ function loginScreen(msg){
   $('#app').innerHTML = `<div class="card" style="max-width:420px;margin:12vh auto 0;padding:26px 22px;text-align:center">
     <h2 style="margin:0 0 8px;color:var(--brand)">⚖︎ תיק דיגיטלי</h2>
     <p style="color:var(--muted);margin:0 0 18px">התיקים שמורים ב־Google Drive שלך. כדי לפתוח אותם צריך להתחבר עם חשבון Google.</p>
+    ${INAPP ? `<p style="color:var(--danger);font-size:14px">הקישור נפתח בתוך אפליקציה (כמו WhatsApp או Gmail), ו־Google לא מאפשרת להתחבר משם. יש לפתוח את הקישור ב־Safari או ב־Chrome: בתפריט ⋯ או בכפתור השיתוף ← "פתיחה בדפדפן".</p>` : ''}
     ${msg ? `<p style="color:var(--danger);font-size:14px">${esc(msg)}</p>` : ''}
     <button class="btn primary" data-action="g-login" style="width:100%;justify-content:center;padding:12px">כניסה עם Google</button></div>`;
 }
@@ -853,13 +877,15 @@ function needAuth(){
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-action="g-login"],[data-action="g-relogin"]');
   if (!el) return;
+  if (MOBILE) return redirectLogin();
   try {
     await gisReady();
     await requestToken();
     if (el.dataset.action === 'g-relogin'){ $('#authbar')?.remove(); if (SRV.dirty) pushState(); else pullState(); }
     else start();
   } catch (err) {
-    if (el.dataset.action === 'g-login') loginScreen(err?.type === 'popup_closed' ? '' : 'החיבור ל־Google לא הצליח. אפשר לנסות שוב.');
+    if (err?.type === 'popup_failed_to_open') return redirectLogin();
+    if (el.dataset.action === 'g-login') loginScreen(err?.type === 'popup_closed' ? '' : 'החיבור ל־Google לא הצליח (' + (err?.type || err?.error || err?.message || 'שגיאה') + '). אפשר לנסות שוב.');
   }
 });
 function signOut(){
@@ -942,7 +968,9 @@ async function start(){
     $('#logoutBtn').hidden = false; $('#backupBtn').hidden = false; $('#fab').style.display = '';
     state = fixState(j.state); SRV.version = j.version || 0;
     mergePreload();
-    if (dropSample(state)) await pushState();
+    const pend = sessionStorage.getItem('gpending');
+    if (pend){ sessionStorage.removeItem('gpending'); try { state = fixState(JSON.parse(pend)); SRV.dirty = true; } catch {} }
+    if (dropSample(state) || SRV.dirty) await pushState();
     render();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (err) {
@@ -950,7 +978,7 @@ async function start(){
     loginScreen(err.message === 'noroot' ? 'לא נמצאה התיקייה "תיק דיגיטלי" ב־Google Drive של החשבון הזה.' : 'הטעינה מ־Google Drive נכשלה. יש לוודא שיש חיבור לאינטרנט ולנסות שוב.');
   }
 }
-function boot(){ tokenOk() ? start() : loginScreen(); }
+function boot(){ tokenOk() ? start() : loginScreen(G.authErr === 'access_denied' ? 'לא ניתנה הרשאה ל־Google Drive. כדי לפתוח את התיקים צריך לאשר את הגישה.' : G.authErr ? 'החיבור ל־Google לא הצליח (' + G.authErr + '). אפשר לנסות שוב.' : ''); }
 boot();
 </script>
 </body>
