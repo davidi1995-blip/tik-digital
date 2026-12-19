@@ -493,7 +493,7 @@ function currentDocs(){
     (view.folderId === 'all' || d.folderId === view.folderId) &&
     (!view.type || d.type === view.type) &&
     matches(d, view.q)
-  ), view.sort);
+  ), (state.folders.find(f => f.id === view.folderId)?.manual && view.sort === 'date-desc') ? 'manual' : view.sort);
 }
 
 function renderDocList(){
