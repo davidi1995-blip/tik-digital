@@ -678,7 +678,7 @@ document.addEventListener('click', (e) => {
   const a = el.dataset.action, id = el.dataset.id;
   switch (a){
     case 'home': Object.assign(view, { screen: 'home' }); render(); break;
-    case 'open-case': Object.assign(view, { screen: 'case', caseId: id, folderId: 'all', q: '', type: '' }); render(); break;
+    case 'open-case': Object.assign(view, { screen: 'case', caseId: id, folderId: (state.folders.find(f => f.caseId === id && state.docs.some(d => d.folderId === f.id))?.id || 'all'), q: '', type: '' }); render(); break;
     case 'folder': view.folderId = id; renderCase(); break;
     case 'new-case': caseDialog(); break;
     case 'edit-case': caseDialog(state.cases.find(c => c.id === view.caseId)); break;
